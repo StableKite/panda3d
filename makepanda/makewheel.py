@@ -15,7 +15,7 @@ import struct
 from optparse import OptionParser
 from base64 import urlsafe_b64encode
 from makepandacore import LocateBinary, GetExtensionSuffix, SetVerbose, GetVerbose, GetMetadataValue, CrossCompiling, GetThirdpartyDir, SDK, GetStrip
-from locations import get_config_var
+from locations import get_config_var, get_python_lib, get_python_shared_libdir
 from sysconfig import get_platform
 
 
@@ -58,9 +58,18 @@ def is_fat_file(path):
 def get_python_ext_module_dir():
     if CrossCompiling():
         return os.path.join(GetThirdpartyDir(), "python", "lib", SDK["PYTHONVERSION"], "lib-dynload")
-    else:
+    try:
         import _ctypes
-        return os.path.dirname(_ctypes.__file__)
+        ctypes_path = getattr(_ctypes, '__file__', None)
+    except ImportError:
+        ctypes_path = None
+    if ctypes_path:
+        return os.path.dirname(ctypes_path)
+    # Some CPython builds link _ctypes into the interpreter itself.
+    stdlib_extensions = os.path.join(get_python_lib(standard_lib=True), 'lib-dynload')
+    if os.path.isdir(stdlib_extensions):
+        return stdlib_extensions
+    return None
 
 
 if sys.platform in ('win32', 'cygwin'):
@@ -753,7 +762,7 @@ def makewheel(version, output_dir, platform=None):
     whl = WheelFile('panda3d', version, platform)
     whl.lib_path = [libs_dir]
 
-    if is_windows:
+    if is_windows and ext_mod_dir:
         whl.lib_path.append(ext_mod_dir)
 
     if platform.startswith("manylinux"):
@@ -790,7 +799,7 @@ def makewheel(version, output_dir, platform=None):
     else:
         pylib_name = get_config_var('LDLIBRARY')
         pylib_arch = get_config_var('MULTIARCH')
-        libdir = get_config_var('LIBDIR')
+        libdir = get_python_shared_libdir()
         if pylib_arch and os.path.exists(os.path.join(libdir, pylib_arch, pylib_name)):
             pylib_path = os.path.join(libdir, pylib_arch, pylib_name)
         else:
@@ -843,7 +852,7 @@ if __debug__:
     # deploy_libs directory, for use by deploy-ng.
     ext_suffix = '.pyd' if is_windows else '.so'
 
-    for file in sorted(os.listdir(ext_mod_dir)):
+    for file in sorted(os.listdir(ext_mod_dir)) if ext_mod_dir else ():
         if file.endswith(ext_suffix):
             if file.startswith('_tkinter.'):
                 # Tkinter is supplied in a separate wheel.

@@ -7,6 +7,7 @@ __all__ = [
     'get_config_vars',
 ]
 
+import os
 import sys
 
 if sys.version_info < (3, 12):
@@ -30,3 +31,22 @@ else:
         else:
             path_name = 'purelib'
         return get_path(path_name)
+
+
+def get_python_shared_libdir():
+    """Find libpython when Linux CPython was moved after installation."""
+    configured = get_config_var('LIBDIR')
+    library = get_config_var('LDLIBRARY')
+    if sys.platform != 'linux' or not configured or not library:
+        return configured
+
+    def contains_library(directory):
+        if os.path.isfile(os.path.join(directory, library)):
+            return True
+        arch = get_config_var('MULTIARCH')
+        return bool(arch and os.path.isfile(os.path.join(directory, arch, library)))
+
+    if contains_library(configured):
+        return configured
+    relocated = os.path.join(sys.base_exec_prefix, getattr(sys, 'platlibdir', 'lib'))
+    return relocated if contains_library(relocated) else configured

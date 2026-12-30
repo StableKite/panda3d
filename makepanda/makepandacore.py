@@ -2314,7 +2314,7 @@ def SdkLocatePython(prefer_thirdparty_python=False):
         # Python may live outside the system compiler search paths (for
         # example /opt/python315t). Use this interpreter's own SDK paths.
         IncDirectory("PYTHON", SDK["PYTHON"])
-        python_libdir = locations.get_config_var("LIBDIR")
+        python_libdir = locations.get_python_shared_libdir()
         if python_libdir:
             LibDirectory("PYTHON", python_libdir)
 

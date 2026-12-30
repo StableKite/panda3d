@@ -30,6 +30,9 @@ def build_wheel(wheel_directory, config_settings=None, metadata_directory=None):
         from makepanda.windows_sdk import ensure_sdk
         ensure_sdk(source)
         jobs = min(6, os.cpu_count() or 1)
+    elif (sys.platform == 'linux' and sys.version_info[:2] == (3, 15)
+          and sysconfig.get_config_var('Py_GIL_DISABLED') == 1):
+        jobs = min(6, os.cpu_count() or 1)
     subprocess.run(
         [sys.executable, str(source / "makepanda/makepanda.py"),
          "--everything", "--threads=" + str(jobs), "--wheel", "--outputdir=build-" + abi],
