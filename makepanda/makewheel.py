@@ -958,6 +958,10 @@ if __debug__:
     whl.write_file_data(info_dir + '/METADATA', metadata)
     whl.write_file_data(info_dir + '/WHEEL', WHEEL_DATA.format(PY_VERSION, ABI_TAG, platform))
     whl.write_file(info_dir + '/LICENSE.txt', license_src)
+    if is_windows:
+        openssl_license = join(GetThirdpartyDir(), 'openssl', 'LICENSE-OpenSSL.txt')
+        if os.path.isfile(openssl_license):
+            whl.write_file(info_dir + '/licenses/LICENSE-OpenSSL.txt', openssl_license)
     whl.write_file(info_dir + '/README.md', readme_src)
     whl.write_file_data(info_dir + '/top_level.txt', 'direct\npanda3d\npandac\npanda3d_tools\n')
 
